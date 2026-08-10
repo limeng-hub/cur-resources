@@ -72,63 +72,93 @@ export interface CollectionTask {
 const INITIAL_ORG_TREE: OrgNode[] = [
   {
     id: 'org_all',
-    name: '市市场监督管理局',
-    code: 'ORG-SCJG-000',
-    taskCount: 12,
+    name: '国家市场监督管理总局',
+    code: 'ORG-SAMR-000',
+    taskCount: 6,
     children: [
-      {
-        id: 'org_djzc',
-        name: '登记注册指导处 (企业注册局)',
-        code: 'ORG-SCJG-01',
-        taskCount: 3,
-      },
-      {
-        id: 'org_zhjc',
-        name: '执法稽查局',
-        code: 'ORG-SCJG-02',
-        taskCount: 2,
-      },
-      {
-        id: 'org_fld',
-        name: '反垄断与反不正当竞争局',
-        code: 'ORG-SCJG-03',
-        taskCount: 2,
-      },
       {
         id: 'org_wljy',
         name: '网络交易监督管理司',
-        code: 'ORG-SCJG-04',
+        code: 'ORG-SAMR-01',
         taskCount: 2,
       },
       {
         id: 'org_ggjg',
         name: '广告监督管理司',
-        code: 'ORG-SCJG-05',
-        taskCount: 1,
+        code: 'ORG-SAMR-02',
+        taskCount: 0,
       },
       {
         id: 'org_zlfz',
-        name: '质量发展与产品安全监管局',
-        code: 'ORG-SCJG-06',
+        name: '质量发展局',
+        code: 'ORG-SAMR-03',
+        taskCount: 0,
+      },
+      {
+        id: 'org_cpzl',
+        name: '产品质量安全监督管理司',
+        code: 'ORG-SAMR-04',
+        taskCount: 0,
+      },
+      {
+        id: 'org_spaqxt',
+        name: '食品安全协调司',
+        code: 'ORG-SAMR-05',
+        taskCount: 0,
+      },
+      {
+        id: 'org_spscjy',
+        name: '食品生产经营安全监督管理司',
+        code: 'ORG-SAMR-06',
         taskCount: 1,
       },
       {
-        id: 'org_spaq',
-        name: '食品安全协调与抽检监管局',
-        code: 'ORG-SCJG-07',
+        id: 'org_cysp',
+        name: '餐饮食品安全监督管理司',
+        code: 'ORG-SAMR-07',
+        taskCount: 0,
+      },
+      {
+        id: 'org_tssp',
+        name: '特殊食品安全监督管理司',
+        code: 'ORG-SAMR-08',
+        taskCount: 0,
+      },
+      {
+        id: 'org_spcj',
+        name: '食品安全抽检监测司',
+        code: 'ORG-SAMR-09',
         taskCount: 1,
       },
       {
         id: 'org_tzsb',
         name: '特种设备安全监察局',
-        code: 'ORG-SCJG-08',
+        code: 'ORG-SAMR-10',
         taskCount: 1,
       },
       {
-        id: 'org_xyjg',
-        name: '信用监督管理司',
-        code: 'ORG-SCJG-09',
+        id: 'org_jl',
+        name: '计量司',
+        code: 'ORG-SAMR-11',
+        taskCount: 0,
+      },
+      {
+        id: 'org_bzjs',
+        name: '标准技术管理司',
+        code: 'ORG-SAMR-12',
         taskCount: 1,
+      },
+      {
+        id: 'org_bzcx',
+        name: '标准创新管理司',
+        code: 'ORG-SAMR-13',
+        taskCount: 0,
+      },
+      {
+        id: 'org_rzjd',
+        name: '认证监督管理司',
+        code: 'ORG-SAMR-14',
+        taskCount: 0,
       }
     ]
   }
@@ -138,11 +168,11 @@ const INITIAL_ORG_TREE: OrgNode[] = [
 const INITIAL_TASKS: CollectionTask[] = [
   {
     id: 'TSK-202601',
-    taskName: '市场主体登记注册数据库全量元数据采集',
+    taskName: '市场主体网络交易在线数据采集探针',
     taskCode: 'COLLECT_CORP_REGISTER_DB',
     collectType: 'db_table',
-    orgId: 'org_djzc',
-    orgName: '登记注册指导处 (企业注册局)',
+    orgId: 'org_wljy',
+    orgName: '网络交易监督管理司',
     dbName: 'corp_register_db',
     dbType: 'PostgreSQL',
     hostPort: '10.208.32.105:5432',
@@ -193,8 +223,8 @@ const INITIAL_TASKS: CollectionTask[] = [
     taskName: '食品安全抽检与溯源数据库元数据采集',
     taskCode: 'COLLECT_FOOD_SAFETY_DB',
     collectType: 'db_table',
-    orgId: 'org_spaq',
-    orgName: '食品安全协调与抽检监管局',
+    orgId: 'org_spcj',
+    orgName: '食品安全抽检监测司',
     dbName: 'db_food_safety',
     dbType: 'Oracle 19c',
     hostPort: '10.128.45.10:1521',
@@ -239,12 +269,12 @@ const INITIAL_TASKS: CollectionTask[] = [
   },
   {
     id: 'TSK-202605',
-    taskName: '市场监管执法稽查案件处理系统探针采集',
-    taskCode: 'COLLECT_CASE_INSPECTION_DB',
+    taskName: '食品生产许可及生产主体监管探针采集',
+    taskCode: 'COLLECT_FOOD_PROD_DB',
     collectType: 'db_table',
-    orgId: 'org_zhjc',
-    orgName: '执法稽查局',
-    dbName: 'market_case_inspect',
+    orgId: 'org_spscjy',
+    orgName: '食品生产经营安全监督管理司',
+    dbName: 'food_prod_inspect',
     dbType: 'MySQL 8.0',
     hostPort: '10.190.22.8:3306',
     tableScope: '全库数据表',
@@ -260,12 +290,12 @@ const INITIAL_TASKS: CollectionTask[] = [
   },
   {
     id: 'TSK-202606',
-    taskName: '经营异常名录与严重违法失信名单数据库采集',
-    taskCode: 'COLLECT_CREDIT_ABNORMAL_DB',
+    taskName: '国家标准与地方技术标准数据采集',
+    taskCode: 'COLLECT_STANDARD_DB',
     collectType: 'db_table',
-    orgId: 'org_xyjg',
-    orgName: '信用监督管理司',
-    dbName: 'db_market_credit',
+    orgId: 'org_bzjs',
+    orgName: '标准技术管理司',
+    dbName: 'db_national_standards',
     dbType: 'DM (达梦数据库)',
     hostPort: '10.130.60.15:5236',
     tableScope: '全库数据表',
@@ -276,7 +306,7 @@ const INITIAL_TASKS: CollectionTask[] = [
     lastRunAt: '2026-07-29 02:00:00',
     duration: '0.7 秒',
     logs: [
-      '2026-07-29 02:00:00 [SUCCESS] 达梦数据库信用节点表结构索引探针抽取成功。'
+      '2026-07-29 02:00:00 [SUCCESS] 达梦数据库标准节点表结构索引探针抽取成功。'
     ]
   }
 ];
@@ -609,7 +639,7 @@ export const ResourceCollectView: React.FC = () => {
               <span className="text-xl font-bold tracking-tight text-slate-900 font-mono">{totalTaskCount}</span>
               <span className="text-[11px] text-slate-400 font-normal">个活跃任务</span>
             </div>
-            <span className="text-[10px] text-slate-400">覆盖 9 个业务司局</span>
+            <span className="text-[10px] text-slate-400">覆盖 {INITIAL_ORG_TREE[0].children?.length || 14} 个业务司局</span>
           </div>
         </div>
 
@@ -670,7 +700,7 @@ export const ResourceCollectView: React.FC = () => {
               </h3>
             </div>
             <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.2 rounded font-semibold">
-              7 个单位
+              {INITIAL_ORG_TREE[0].children?.length || 14} 个司局
             </span>
           </div>
 

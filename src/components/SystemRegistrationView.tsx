@@ -20,11 +20,14 @@ import {
   Check,
   RefreshCw,
   Users,
-  ChevronDown
+  ChevronDown,
+  BadgeCheck,
+  ShieldCheck
 } from 'lucide-react';
 
 export interface MountedDatabase {
   id: string;
+  collectMethod?: string; // 采集方式 (库表采集 | 脚本采集)
   dbType: string;      // e.g. MySQL, Oracle, PostgreSQL, DM (达梦)
   dbName: string;      // e.g. db_approval_prod
   hostPort: string;    // e.g. 10.128.45.10:3306
@@ -51,8 +54,12 @@ export interface BusinessSystem {
   serverLocation: string;   // 机房部署位置
   businessOwner: string;    // 业务负责人
   businessContact: string;  // 业务负责人联系方式
-  vendorOwner: string;      // 厂商负责人
-  vendorContact: string;    // 厂商负责人联系方式
+  buildVendor?: string;     // 建设厂商名称
+  vendorOwner: string;      // 建设厂商负责人
+  vendorContact: string;    // 建设厂商负责人联系方式
+  opsVendor?: string;       // 运维厂商名称
+  opsVendorOwner?: string;  // 运维厂商负责人
+  opsVendorContact?: string; // 运维厂商负责人联系方式
   registeredAt: string;
   networkType?: string;
   remark?: string;
@@ -70,8 +77,12 @@ const INITIAL_BUSINESS_SYSTEMS: BusinessSystem[] = [
     serverLocation: '市行政中心 B栋地下2层 1号政务机房',
     businessOwner: '张伟明 (主任)',
     businessContact: '13800138001',
-    vendorOwner: '李强 (浪潮软件项目经理)',
+    buildVendor: '浪潮软件股份有限公司',
+    vendorOwner: '李强 (项目经理)',
     vendorContact: '13911112222',
+    opsVendor: '太极计算机股份有限公司',
+    opsVendorOwner: '周建军 (运维主管)',
+    opsVendorContact: '13788889999',
     registeredAt: '2026-03-12',
     networkType: '政务外网',
     remark: '支撑企业开办、许可审批核心业务，包含 42 张元数据数据表。多个部门跨界联合审批共用。',
@@ -103,8 +114,12 @@ const INITIAL_BUSINESS_SYSTEMS: BusinessSystem[] = [
     serverLocation: '税务大厦 4楼核心机房 A03机柜',
     businessOwner: '王丽华 (处长)',
     businessContact: '13800138002',
-    vendorOwner: '赵刚 (东软集团技术总监)',
+    buildVendor: '东软集团股份有限公司',
+    vendorOwner: '赵刚 (技术总监)',
     vendorContact: '13933334444',
+    opsVendor: '神州数码信息服务股份有限公司',
+    opsVendorOwner: '陈光 (运维工程师)',
+    opsVendorContact: '13655556666',
     registeredAt: '2026-04-05',
     networkType: '税务专网',
     remark: '处理每日纳税申报与发票明细，提供实时 API 数据服务。',
@@ -136,8 +151,12 @@ const INITIAL_BUSINESS_SYSTEMS: BusinessSystem[] = [
     serverLocation: '华北云数据中心 机房区 2号专区',
     businessOwner: '刘建国 (副局长)',
     businessContact: '13800138003',
-    vendorOwner: '孙芳 (神州数码架构师)',
+    buildVendor: '神州数码信息服务股份有限公司',
+    vendorOwner: '孙芳 (架构师)',
     vendorContact: '13955556666',
+    opsVendor: '软通动力运维保障部',
+    opsVendorOwner: '孙亮 (运维组长)',
+    opsVendorContact: '13577778888',
     registeredAt: '2026-05-18',
     networkType: '政务外网',
     remark: '高新技术企业认定与科技项目申报数据管理。',
@@ -153,8 +172,12 @@ const INITIAL_BUSINESS_SYSTEMS: BusinessSystem[] = [
     serverLocation: '交通指挥中心 3楼主数据机房',
     businessOwner: '陈明 (科长)',
     businessContact: '13800138004',
-    vendorOwner: '周亮 (太极计算机售后经理)',
+    buildVendor: '太极计算机股份有限公司',
+    vendorOwner: '周亮 (售后经理)',
     vendorContact: '13977778888',
+    opsVendor: '浙大网新服务支撑团队',
+    opsVendorOwner: '郑伟 (现场运维专员)',
+    opsVendorContact: '13899990000',
     registeredAt: '2026-06-01',
     networkType: '交通感知专网',
     remark: '包含实时公交、地铁刷卡流水及出租车 GPS 数据。',
@@ -186,8 +209,12 @@ const INITIAL_BUSINESS_SYSTEMS: BusinessSystem[] = [
     serverLocation: '自然资源局大楼 2楼专用机房',
     businessOwner: '杨雪 (主管)',
     businessContact: '13800138005',
-    vendorOwner: '吴军 (航天信息项目负责人)',
+    buildVendor: '航天信息股份有限公司',
+    vendorOwner: '吴军 (项目负责人)',
     vendorContact: '13999990000',
+    opsVendor: '超图地理信息运维中心',
+    opsVendorOwner: '王燕 (运维负责人)',
+    opsVendorContact: '13611112222',
     registeredAt: '2026-07-10',
     networkType: '政务专网',
     remark: '不动产产权登记、房屋权属档案查询。',
@@ -230,8 +257,12 @@ export const SystemRegistrationView: React.FC = () => {
     serverLocation: '',
     businessOwner: '',
     businessContact: '',
+    buildVendor: '',
     vendorOwner: '',
     vendorContact: '',
+    opsVendor: '',
+    opsVendorOwner: '',
+    opsVendorContact: '',
     networkType: '政务外网',
     remark: ''
   });
@@ -241,6 +272,7 @@ export const SystemRegistrationView: React.FC = () => {
 
   // Form State for Mount Database
   const [dbFormData, setDbFormData] = useState({
+    collectMethod: '库表采集',
     dbType: 'MySQL 8.0',
     dbName: '',
     host: '',
@@ -301,8 +333,12 @@ export const SystemRegistrationView: React.FC = () => {
       serverLocation: '',
       businessOwner: '',
       businessContact: '',
+      buildVendor: '',
       vendorOwner: '',
       vendorContact: '',
+      opsVendor: '',
+      opsVendorOwner: '',
+      opsVendorContact: '',
       networkType: '政务外网',
       remark: ''
     });
@@ -324,8 +360,12 @@ export const SystemRegistrationView: React.FC = () => {
       serverLocation: sys.serverLocation,
       businessOwner: sys.businessOwner,
       businessContact: sys.businessContact,
-      vendorOwner: sys.vendorOwner,
-      vendorContact: sys.vendorContact,
+      buildVendor: sys.buildVendor || '',
+      vendorOwner: sys.vendorOwner || '',
+      vendorContact: sys.vendorContact || '',
+      opsVendor: sys.opsVendor || '',
+      opsVendorOwner: sys.opsVendorOwner || '',
+      opsVendorContact: sys.opsVendorContact || '',
       networkType: sys.networkType || '政务外网',
       remark: sys.remark || ''
     });
@@ -345,8 +385,9 @@ export const SystemRegistrationView: React.FC = () => {
     if (!formData.serverLocation.trim()) errors.serverLocation = '请输入机房部署位置';
     if (!formData.businessOwner.trim()) errors.businessOwner = '请输入业务负责人姓名';
     if (!formData.businessContact.trim()) errors.businessContact = '请输入业务负责人联系方式';
-    if (!formData.vendorOwner.trim()) errors.vendorOwner = '请输入厂商负责人姓名';
-    if (!formData.vendorContact.trim()) errors.vendorContact = '请输入厂商负责人联系方式';
+    if (!formData.buildVendor.trim() && !formData.vendorOwner.trim()) {
+      errors.buildVendor = '请输入建设厂商名称或建设负责人姓名';
+    }
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -371,8 +412,12 @@ export const SystemRegistrationView: React.FC = () => {
             serverLocation: formData.serverLocation,
             businessOwner: formData.businessOwner,
             businessContact: formData.businessContact,
+            buildVendor: formData.buildVendor,
             vendorOwner: formData.vendorOwner,
             vendorContact: formData.vendorContact,
+            opsVendor: formData.opsVendor,
+            opsVendorOwner: formData.opsVendorOwner,
+            opsVendorContact: formData.opsVendorContact,
             networkType: formData.networkType,
             remark: formData.remark
           };
@@ -393,8 +438,12 @@ export const SystemRegistrationView: React.FC = () => {
         serverLocation: formData.serverLocation,
         businessOwner: formData.businessOwner,
         businessContact: formData.businessContact,
+        buildVendor: formData.buildVendor,
         vendorOwner: formData.vendorOwner,
         vendorContact: formData.vendorContact,
+        opsVendor: formData.opsVendor,
+        opsVendorOwner: formData.opsVendorOwner,
+        opsVendorContact: formData.opsVendorContact,
         registeredAt: new Date().toISOString().split('T')[0],
         networkType: formData.networkType,
         remark: formData.remark,
@@ -421,6 +470,7 @@ export const SystemRegistrationView: React.FC = () => {
   const handleOpenMountDbModal = (sys: BusinessSystem) => {
     setMountingSystem(sys);
     setDbFormData({
+      collectMethod: '库表采集',
       dbType: 'MySQL 8.0',
       dbName: '',
       host: '',
@@ -440,11 +490,17 @@ export const SystemRegistrationView: React.FC = () => {
     e.preventDefault();
     if (!mountingSystem) return;
 
+    const isTableCollect = (dbFormData.collectMethod || '库表采集') === '库表采集';
+
     const errors: Record<string, string> = {};
     if (!dbFormData.dbName.trim()) errors.dbName = '请输入数据库名称/实例名';
-    if (!dbFormData.host.trim()) errors.host = '请输入主机IP';
-    if (!dbFormData.port.trim()) errors.port = '请输入端口号';
-    if (!dbFormData.username.trim()) errors.username = '请输入连接账号';
+    
+    if (isTableCollect) {
+      if (!dbFormData.host.trim()) errors.host = '请输入主机IP';
+      if (!dbFormData.port.trim()) errors.port = '请输入端口号';
+      if (!dbFormData.username.trim()) errors.username = '请输入连接账号';
+    }
+
     if (!dbFormData.connectionString.trim()) errors.connectionString = '请输入数据库连接信息';
     if (!dbFormData.dbVersion.trim()) errors.dbVersion = '请选择数据库版本';
     if (!dbFormData.backupPolicy.trim()) errors.backupPolicy = '请输入备份策略及周期';
@@ -454,14 +510,17 @@ export const SystemRegistrationView: React.FC = () => {
       return;
     }
 
-    const hostPortStr = `${dbFormData.host.trim()}:${dbFormData.port.trim()}`;
+    const hostPortStr = isTableCollect 
+      ? `${dbFormData.host.trim()}:${dbFormData.port.trim()}`
+      : '脚本采集 (本地/定时脚本)';
 
     const newDb: MountedDatabase = {
       id: `MDB-${Date.now().toString().slice(-4)}`,
+      collectMethod: dbFormData.collectMethod || '库表采集',
       dbType: dbFormData.dbType,
       dbName: dbFormData.dbName,
       hostPort: hostPortStr,
-      username: dbFormData.username,
+      username: isTableCollect ? dbFormData.username : '脚本引擎',
       connectionString: dbFormData.connectionString,
       deployMode: dbFormData.deployMode,
       dbVersion: dbFormData.dbVersion,
@@ -525,7 +584,10 @@ export const SystemRegistrationView: React.FC = () => {
       (sys.businessDepartments || []).some(d => d.toLowerCase().includes(q)) ||
       sys.serverLocation.toLowerCase().includes(q) ||
       sys.businessOwner.toLowerCase().includes(q) ||
-      sys.vendorOwner.toLowerCase().includes(q)
+      (sys.buildVendor || '').toLowerCase().includes(q) ||
+      sys.vendorOwner.toLowerCase().includes(q) ||
+      (sys.opsVendor || '').toLowerCase().includes(q) ||
+      (sys.opsVendorOwner || '').toLowerCase().includes(q)
     );
     return matchesSystemName && matchesCategory && matchesSearch;
   });
@@ -711,30 +773,28 @@ export const SystemRegistrationView: React.FC = () => {
                           </span>
                         </div>
 
-                        {/* 业务负责人 & 联系方式 */}
+                        {/* 业务负责人 */}
                         <div className="flex flex-col gap-0.5">
-                          <span className="text-[11px] font-medium text-slate-400">业务负责人及联系方式:</span>
+                          <span className="text-[11px] font-medium text-slate-400">业务负责人:</span>
                           <span className="font-semibold text-slate-800 flex items-center gap-1">
                             <UserCheck className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                             {sys.businessOwner}
                           </span>
-                          <span className="text-[11px] font-mono text-indigo-600 flex items-center gap-1">
-                            <Phone className="w-3 h-3 text-indigo-400 shrink-0" />
-                            {sys.businessContact}
-                          </span>
                         </div>
 
-                        {/* 厂商负责人 & 联系方式 */}
+                        {/* 建设/运维支撑厂商 */}
                         <div className="flex flex-col gap-0.5">
-                          <span className="text-[11px] font-medium text-slate-400">厂商负责人及联系方式:</span>
-                          <span className="font-semibold text-slate-800 flex items-center gap-1">
+                          <span className="text-[11px] font-medium text-slate-400">服务支撑与运维厂商:</span>
+                          <span className="font-semibold text-slate-800 flex items-center gap-1 truncate" title={`建设厂商: ${sys.buildVendor || '-'} (${sys.vendorOwner})`}>
                             <Wrench className="w-3.5 h-3.5 text-purple-500 shrink-0" />
-                            {sys.vendorOwner}
+                            建设: {sys.buildVendor ? sys.buildVendor : sys.vendorOwner}
                           </span>
-                          <span className="text-[11px] font-mono text-purple-600 flex items-center gap-1">
-                            <Phone className="w-3 h-3 text-purple-400 shrink-0" />
-                            {sys.vendorContact}
-                          </span>
+                          {sys.opsVendor && (
+                            <span className="text-[10px] text-slate-500 flex items-center gap-1 truncate" title={`运维厂商: ${sys.opsVendor} (${sys.opsVendorOwner || '-'})`}>
+                              <ShieldCheck className="w-3 h-3 text-indigo-500 shrink-0" />
+                              运维: {sys.opsVendor}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1082,38 +1142,117 @@ export const SystemRegistrationView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Field 7 & 8: 厂商负责人 & 联系方式 */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-800 mb-1">
-                    7. 厂商负责人 <span className="text-rose-500">*</span>
-                  </label>
-                  <input 
-                    type="text"
-                    placeholder="厂商名称及项目经理"
-                    value={formData.vendorOwner}
-                    onChange={(e) => setFormData({ ...formData, vendorOwner: e.target.value })}
-                    className={`w-full px-3 py-2 rounded-lg border text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
-                      formErrors.vendorOwner ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-slate-50/50'
-                    }`}
-                  />
-                  {formErrors.vendorOwner && <p className="text-[11px] text-rose-500 mt-0.5">{formErrors.vendorOwner}</p>}
+              {/* 建设与运维厂商支撑保障设置 (分类展示) */}
+              <div className="p-3.5 bg-purple-50/40 rounded-xl border border-purple-100/80 space-y-3">
+                <div className="flex items-center justify-between border-b border-purple-100 pb-2">
+                  <div className="flex items-center gap-1.5">
+                    <Wrench className="w-4 h-4 text-purple-600" />
+                    <span className="text-xs font-bold text-slate-800">7. 服务支撑与运维保障厂商设置</span>
+                  </div>
+                  <span className="text-[10px] text-purple-700 bg-purple-100/80 font-medium px-2 py-0.5 rounded">
+                    建设厂商与运维厂商分类登记
+                  </span>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-800 mb-1">
-                    8. 厂商负责人联系方式 <span className="text-rose-500">*</span>
-                  </label>
-                  <input 
-                    type="text"
-                    placeholder="手机号码"
-                    value={formData.vendorContact}
-                    onChange={(e) => setFormData({ ...formData, vendorContact: e.target.value })}
-                    className={`w-full px-3 py-2 rounded-lg border text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
-                      formErrors.vendorContact ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-slate-50/50'
-                    }`}
-                  />
-                  {formErrors.vendorContact && <p className="text-[11px] text-rose-500 mt-0.5">{formErrors.vendorContact}</p>}
+                {/* 分类一：建设厂商信息 */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-1 text-[11px] font-bold text-purple-800">
+                    <BadgeCheck className="w-3.5 h-3.5 text-purple-600" />
+                    一、建设厂商 (承建单位)
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                      建设厂商名称
+                    </label>
+                    <input 
+                      type="text"
+                      placeholder="例如：浪潮软件股份有限公司"
+                      value={formData.buildVendor}
+                      onChange={(e) => setFormData({ ...formData, buildVendor: e.target.value })}
+                      className={`w-full px-3 py-1.5 rounded-lg border text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 ${
+                        formErrors.buildVendor ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200'
+                      }`}
+                    />
+                    {formErrors.buildVendor && <p className="text-[11px] text-rose-500 mt-0.5">{formErrors.buildVendor}</p>}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        建设厂商负责人
+                      </label>
+                      <input 
+                        type="text"
+                        placeholder="姓名及职务（如：李强 项目经理）"
+                        value={formData.vendorOwner}
+                        onChange={(e) => setFormData({ ...formData, vendorOwner: e.target.value })}
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        建设负责人联系方式
+                      </label>
+                      <input 
+                        type="text"
+                        placeholder="手机号码"
+                        value={formData.vendorContact}
+                        onChange={(e) => setFormData({ ...formData, vendorContact: e.target.value })}
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 分类二：运维厂商信息 */}
+                <div className="space-y-2.5 pt-2 border-t border-purple-100">
+                  <div className="flex items-center gap-1 text-[11px] font-bold text-indigo-800">
+                    <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+                    二、运维厂商 (日常保障单位)
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                      运维厂商名称
+                    </label>
+                    <input 
+                      type="text"
+                      placeholder="例如：太极计算机股份有限公司（若与建设厂商相同可重复填）"
+                      value={formData.opsVendor}
+                      onChange={(e) => setFormData({ ...formData, opsVendor: e.target.value })}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        运维厂商负责人
+                      </label>
+                      <input 
+                        type="text"
+                        placeholder="姓名及职务（如：周建军 运维主管）"
+                        value={formData.opsVendorOwner}
+                        onChange={(e) => setFormData({ ...formData, opsVendorOwner: e.target.value })}
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        运维负责人联系方式
+                      </label>
+                      <input 
+                        type="text"
+                        placeholder="手机号码"
+                        value={formData.opsVendorContact}
+                        onChange={(e) => setFormData({ ...formData, opsVendorContact: e.target.value })}
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -1205,6 +1344,21 @@ export const SystemRegistrationView: React.FC = () => {
                 </span>
               </div>
 
+              {/* 采集方式 (新增) */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                  采集方式 <span className="text-rose-500">*</span>
+                </label>
+                <select 
+                  value={dbFormData.collectMethod}
+                  onChange={(e) => setDbFormData({ ...dbFormData, collectMethod: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                >
+                  <option value="库表采集">库表采集</option>
+                  <option value="脚本采集">脚本采集</option>
+                </select>
+              </div>
+
               {/* DB Type & Name */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -1259,72 +1413,76 @@ export const SystemRegistrationView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Host IP & Port (2 inputs) */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-slate-800 mb-1">
-                    主机 IP <span className="text-rose-500">*</span>
-                  </label>
-                  <input 
-                    type="text"
-                    placeholder="例如：10.208.32.105"
-                    value={dbFormData.host}
-                    onChange={(e) => setDbFormData({ ...dbFormData, host: e.target.value })}
-                    className={`w-full px-3 py-2 rounded-lg border text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-mono ${
-                      dbFormErrors.host ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-slate-50/50'
-                    }`}
-                  />
-                  {dbFormErrors.host && <p className="text-[11px] text-rose-500 mt-0.5">{dbFormErrors.host}</p>}
-                </div>
+              {/* Host IP & Port (2 inputs) - Only shown for 库表采集 */}
+              {dbFormData.collectMethod === '库表采集' && (
+                <>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2">
+                      <label className="block text-xs font-semibold text-slate-800 mb-1">
+                        主机 IP <span className="text-rose-500">*</span>
+                      </label>
+                      <input 
+                        type="text"
+                        placeholder="例如：10.208.32.105"
+                        value={dbFormData.host}
+                        onChange={(e) => setDbFormData({ ...dbFormData, host: e.target.value })}
+                        className={`w-full px-3 py-2 rounded-lg border text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-mono ${
+                          dbFormErrors.host ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-slate-50/50'
+                        }`}
+                      />
+                      {dbFormErrors.host && <p className="text-[11px] text-rose-500 mt-0.5">{dbFormErrors.host}</p>}
+                    </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-800 mb-1">
-                    端口号 <span className="text-rose-500">*</span>
-                  </label>
-                  <input 
-                    type="text"
-                    placeholder="例如：3306"
-                    value={dbFormData.port}
-                    onChange={(e) => setDbFormData({ ...dbFormData, port: e.target.value })}
-                    className={`w-full px-3 py-2 rounded-lg border text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-mono ${
-                      dbFormErrors.port ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-slate-50/50'
-                    }`}
-                  />
-                  {dbFormErrors.port && <p className="text-[11px] text-rose-500 mt-0.5">{dbFormErrors.port}</p>}
-                </div>
-              </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-800 mb-1">
+                        端口号 <span className="text-rose-500">*</span>
+                      </label>
+                      <input 
+                        type="text"
+                        placeholder="例如：3306"
+                        value={dbFormData.port}
+                        onChange={(e) => setDbFormData({ ...dbFormData, port: e.target.value })}
+                        className={`w-full px-3 py-2 rounded-lg border text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-mono ${
+                          dbFormErrors.port ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-slate-50/50'
+                        }`}
+                      />
+                      {dbFormErrors.port && <p className="text-[11px] text-rose-500 mt-0.5">{dbFormErrors.port}</p>}
+                    </div>
+                  </div>
 
-              {/* Username & Password */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-800 mb-1">
-                    只读访问账号 <span className="text-rose-500">*</span>
-                  </label>
-                  <input 
-                    type="text"
-                    placeholder="如：meta_reader"
-                    value={dbFormData.username}
-                    onChange={(e) => setDbFormData({ ...dbFormData, username: e.target.value })}
-                    className={`w-full px-3 py-2 rounded-lg border text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
-                      dbFormErrors.username ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-slate-50/50'
-                    }`}
-                  />
-                  {dbFormErrors.username && <p className="text-[11px] text-rose-500 mt-0.5">{dbFormErrors.username}</p>}
-                </div>
+                  {/* Username & Password */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-800 mb-1">
+                        只读访问账号 <span className="text-rose-500">*</span>
+                      </label>
+                      <input 
+                        type="text"
+                        placeholder="如：meta_reader"
+                        value={dbFormData.username}
+                        onChange={(e) => setDbFormData({ ...dbFormData, username: e.target.value })}
+                        className={`w-full px-3 py-2 rounded-lg border text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                          dbFormErrors.username ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-slate-50/50'
+                        }`}
+                      />
+                      {dbFormErrors.username && <p className="text-[11px] text-rose-500 mt-0.5">{dbFormErrors.username}</p>}
+                    </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-800 mb-1">
-                    访问口令
-                  </label>
-                  <input 
-                    type="password"
-                    placeholder="••••••••"
-                    value={dbFormData.password}
-                    onChange={(e) => setDbFormData({ ...dbFormData, password: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                  />
-                </div>
-              </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-800 mb-1">
+                        访问口令
+                      </label>
+                      <input 
+                        type="password"
+                        placeholder="••••••••"
+                        value={dbFormData.password}
+                        onChange={(e) => setDbFormData({ ...dbFormData, password: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
 
               {/* 数据库部署模式 & 数据库版本 */}
               <div className="grid grid-cols-2 gap-3">
@@ -1522,14 +1680,44 @@ export const SystemRegistrationView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg border border-slate-100 bg-slate-50/40 flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">厂商负责人</span>
-                    <span className="font-bold text-slate-900">{viewDetailSystem.vendorOwner}</span>
+                {/* 服务支撑与运维保障厂商分类展示 */}
+                <div className="p-3.5 rounded-xl bg-purple-50/40 border border-purple-100 space-y-2.5">
+                  <div className="flex items-center justify-between border-b border-purple-100 pb-1.5">
+                    <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <Wrench className="w-3.5 h-3.5 text-purple-600" />
+                      服务支撑与运维保障厂商
+                    </span>
+                    <span className="text-[10px] font-semibold text-purple-700 bg-purple-100/80 px-2 py-0.5 rounded">
+                      建设与运维分类
+                    </span>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">联系方式</span>
-                    <span className="font-mono font-semibold text-purple-600">{viewDetailSystem.vendorContact}</span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    {/* 建设厂商 */}
+                    <div className="p-2.5 rounded-lg bg-white border border-purple-100 space-y-1">
+                      <span className="text-[10px] font-bold text-purple-700 uppercase tracking-wider flex items-center gap-1">
+                        <BadgeCheck className="w-3 h-3 text-purple-600" />
+                        建设厂商 (承建单位)
+                      </span>
+                      <div className="font-bold text-slate-800 text-xs">{viewDetailSystem.buildVendor || '已登记开发团队'}</div>
+                      <div className="text-[11px] text-slate-600 flex justify-between items-center pt-1 border-t border-purple-50">
+                        <span>负责人: <strong className="text-slate-800">{viewDetailSystem.vendorOwner || '未填'}</strong></span>
+                        <span className="font-mono text-purple-600 font-semibold">{viewDetailSystem.vendorContact || '-'}</span>
+                      </div>
+                    </div>
+
+                    {/* 运维厂商 */}
+                    <div className="p-2.5 rounded-lg bg-white border border-purple-100 space-y-1">
+                      <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider flex items-center gap-1">
+                        <ShieldCheck className="w-3 h-3 text-indigo-600" />
+                        运维厂商 (日常保障单位)
+                      </span>
+                      <div className="font-bold text-slate-800 text-xs">{viewDetailSystem.opsVendor || '同建设厂商运维团队'}</div>
+                      <div className="text-[11px] text-slate-600 flex justify-between items-center pt-1 border-t border-purple-50">
+                        <span>负责人: <strong className="text-slate-800">{viewDetailSystem.opsVendorOwner || viewDetailSystem.vendorOwner || '未填'}</strong></span>
+                        <span className="font-mono text-indigo-600 font-semibold">{viewDetailSystem.opsVendorContact || viewDetailSystem.vendorContact || '-'}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -1543,6 +1731,9 @@ export const SystemRegistrationView: React.FC = () => {
                             <div>
                               <span className="font-bold text-indigo-600 mr-2">{db.dbType}</span>
                               <span className="font-semibold text-slate-800">{db.dbName}</span>
+                              <span className="ml-2 text-[10px] font-sans font-medium px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
+                                {db.collectMethod || '库表采集'}
+                              </span>
                             </div>
                             <span className="text-[10px] text-slate-400">{db.hostPort}</span>
                           </div>

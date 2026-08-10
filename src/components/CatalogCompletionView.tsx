@@ -168,7 +168,7 @@ const INITIAL_COLLECTED_TABLES: CollectedTableItem[] = [
     rowCount: '1,850,000 条',
     collectTime: '2026-07-29 18:30',
     healthStatus: 'healthy',
-    status: 'collected_unconfirmed',
+    status: 'pending_catalog',
     primaryKey: 'unsc_code',
     indexCount: 5,
     partitionType: '按登记机关与区域范围分区 (RANGE)',
@@ -220,7 +220,7 @@ const INITIAL_COLLECTED_TABLES: CollectedTableItem[] = [
     rowCount: '240,000 条',
     collectTime: '2026-07-29 17:15',
     healthStatus: 'warning',
-    status: 'collected_unconfirmed',
+    status: 'pending_catalog',
     primaryKey: 'license_no',
     indexCount: 4,
     partitionType: '按发证年份及许可类别列表分区 (LIST)',
@@ -271,7 +271,7 @@ const INITIAL_COLLECTED_TABLES: CollectedTableItem[] = [
     rowCount: '520,000 条',
     collectTime: '2026-07-29 16:00',
     healthStatus: 'healthy',
-    status: 'collected_unconfirmed',
+    status: 'pending_catalog',
     primaryKey: 'equip_code',
     indexCount: 5,
     partitionType: 'Hash 哈希散列分区',
@@ -322,7 +322,7 @@ const INITIAL_COLLECTED_TABLES: CollectedTableItem[] = [
     rowCount: '3,200,000 条',
     collectTime: '2026-07-29 15:20',
     healthStatus: 'healthy',
-    status: 'collected_unconfirmed',
+    status: 'pending_catalog',
     primaryKey: 'report_id',
     indexCount: 2,
     partitionType: 'ClickHouse MergeTree 季度分区',
@@ -516,21 +516,13 @@ const INITIAL_COLLECTED_TABLES: CollectedTableItem[] = [
 ];
 
 export const CatalogCompletionView: React.FC = () => {
-  // Main Sub-Tab State inside 目录补全
-  // Tab 1: 'collect_confirm' (采集数据确认)
-  // Tab 2: 'pending_catalog' (待编目列表 / 编目补全)
-  const [activeTab, setActiveTab] = useState<'collect_confirm' | 'pending_catalog'>('collect_confirm');
-
   // Master State of Tables
   const [tables, setTables] = useState<CollectedTableItem[]>(INITIAL_COLLECTED_TABLES);
   
-  // Selection State in Tab 1 (采集待确认)
-  const [selectedCollectIds, setSelectedCollectIds] = useState<string[]>([]);
-  
   // Selected Item for Editor in Tab 2 (待编目)
-  const [activeEditingId, setActiveEditingId] = useState<string | null>('coll-105');
+  const [activeEditingId, setActiveEditingId] = useState<string | null>('coll-101');
 
-  // Sub-tab State inside Tab 2 Editor Workspace (技术信息 vs 业务信息)
+  // Sub-tab State inside Editor Workspace (技术信息 vs 业务信息)
   const [activeEditorCategory, setActiveEditorCategory] = useState<'business' | 'technical'>('technical');
   
   // Sub-section State inside Business Info (基本要素 vs 扩展要素 vs 数据项信息)
@@ -556,85 +548,26 @@ export const CatalogCompletionView: React.FC = () => {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Derived filtered items for each tab
-  const collectedUnconfirmedList = tables.filter(t => t.status === 'collected_unconfirmed');
-  const pendingCatalogList = tables.filter(t => t.status === 'pending_catalog');
+  // Derived filtered items for pending catalog
+  const pendingCatalogList = tables.filter(t => t.status === 'pending_catalog' || t.status === 'collected_unconfirmed');
 
-  // Active table being edited in Tab 2
+  // Active table being edited
   const currentEditingTable = tables.find(t => t.id === activeEditingId) || pendingCatalogList[0];
 
   // Search filter helper
-  const filterList = (list: CollectedTableItem[]) => {
-    return list.filter(item => {
-      if (selectedSysFilter !== 'all' && item.systemName !== selectedSysFilter) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        return (
-          item.tableName.toLowerCase().includes(q) ||
-          item.suggestedName.toLowerCase().includes(q) ||
-          item.deptName.toLowerCase().includes(q) ||
-          (item.catalogTitle && item.catalogTitle.toLowerCase().includes(q))
-        );
-      }
-      return true;
-    });
-  };
-
-  // Action 1: Confirm Single Collected Table -> Move to 待编目
-  const handleConfirmSingleToCatalog = (id: string) => {
-    setTables(prev => prev.map(item => {
-      if (item.id === id) {
-        return {
-          ...item,
-          status: 'pending_catalog',
-          completionRate: Math.max(item.completionRate || 50, 60)
-        };
-      }
-      return item;
-    }));
-    const item = tables.find(t => t.id === id);
-    showToast(`已确认物理表【${item?.tableName}】，推送到【待编目】页签！`);
-  };
-
-  // Action 2: Batch Confirm Selected Collected Tables -> Move to 待编目
-  const handleBatchConfirmToCatalog = () => {
-    if (selectedCollectIds.length === 0) return;
-    const count = selectedCollectIds.length;
-    setTables(prev => prev.map(item => {
-      if (selectedCollectIds.includes(item.id)) {
-        return {
-          ...item,
-          status: 'pending_catalog',
-          completionRate: Math.max(item.completionRate || 50, 60)
-        };
-      }
-      return item;
-    }));
-    setSelectedCollectIds([]);
-    showToast(`成功批量确认 ${count} 个采集表，已推送到【待编目】列表中！`);
-    // Auto navigate to pending tab
-    setTimeout(() => {
-      setActiveTab('pending_catalog');
-    }, 600);
-  };
-
-  // Select all toggle for Tab 1
-  const filteredUnconfirmed = filterList(collectedUnconfirmedList);
-  const isAllUnconfirmedSelected = filteredUnconfirmed.length > 0 && filteredUnconfirmed.every(i => selectedCollectIds.includes(i.id));
-
-  const toggleSelectAllUnconfirmed = () => {
-    if (isAllUnconfirmedSelected) {
-      setSelectedCollectIds([]);
-    } else {
-      setSelectedCollectIds(filteredUnconfirmed.map(i => i.id));
+  const filteredPendingList = pendingCatalogList.filter(item => {
+    if (selectedSysFilter !== 'all' && item.systemName !== selectedSysFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        item.tableName.toLowerCase().includes(q) ||
+        item.suggestedName.toLowerCase().includes(q) ||
+        item.deptName.toLowerCase().includes(q) ||
+        (item.catalogTitle && item.catalogTitle.toLowerCase().includes(q))
+      );
     }
-  };
-
-  const toggleSelectUnconfirmed = (id: string) => {
-    setSelectedCollectIds(prev =>
-      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-    );
-  };
+    return true;
+  });
 
   // Action 3: AI Auto-fill for active editing table in Tab 2
   const handleAiAutoFillEditingTable = () => {
@@ -780,314 +713,129 @@ export const CatalogCompletionView: React.FC = () => {
         </div>
       )}
 
-      {/* PRIMARY TAB NAVIGATION BAR (New Underline / Pill Hybrid Style) */}
-      <div className="bg-white rounded-xl border border-slate-200/80 px-4 py-2 shadow-2xs flex items-center justify-between">
+      {/* HEADER BANNER FOR CATALOG COMPLETION */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          {/* TAB 1: 采集数据确认 */}
-          <button
-            onClick={() => setActiveTab('collect_confirm')}
-            className={`flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'collect_confirm'
-                ? 'bg-amber-500 text-white shadow-sm shadow-amber-200'
-                : 'bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/60'
-            }`}
-          >
-            <Database className={`w-4 h-4 ${activeTab === 'collect_confirm' ? 'text-amber-100' : 'text-amber-500'}`} />
-            <span>1. 采集数据确认</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-              activeTab === 'collect_confirm'
-                ? 'bg-white/20 text-white'
-                : 'bg-amber-100 text-amber-800'
-            }`}>
-              {collectedUnconfirmedList.length} 表待确认
-            </span>
-          </button>
+          <div className="p-2.5 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-xl shrink-0">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900">目录补全 - 待编目信息补全</h2>
+              <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full">
+                AI 智能推荐 & 属性填报
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              对待编目数据资源进行技术信息、扩展要素及元数据项的标准化完善与校验。
+            </p>
+          </div>
+        </div>
 
-          {/* TAB 2: 待编目列表 */}
-          <button
-            onClick={() => setActiveTab('pending_catalog')}
-            className={`flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'pending_catalog'
-                ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200'
-                : 'bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/60'
-            }`}
-          >
-            <Edit3 className={`w-4 h-4 ${activeTab === 'pending_catalog' ? 'text-indigo-200' : 'text-indigo-600'}`} />
-            <span>2. 待编目 (信息补全)</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-              activeTab === 'pending_catalog'
-                ? 'bg-white/20 text-white'
-                : 'bg-indigo-100 text-indigo-800'
-            }`}>
-              {pendingCatalogList.length} 个表待补全
-            </span>
-          </button>
+        {/* Global Filter Controls */}
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto shrink-0">
+          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <select
+              value={selectedSysFilter}
+              onChange={(e) => setSelectedSysFilter(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500 font-medium"
+            >
+              <option value="all">所有来源系统</option>
+              {uniqueSystems.map(sys => (
+                <option key={sys} value={sys}>{sys}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="relative flex-1 md:w-56">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="搜索表名/推测名/单位..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-indigo-500 transition-all placeholder:text-slate-400"
+            />
+          </div>
         </div>
       </div>
 
-      {/* TAB CONTENT 1: 采集数据确认 (COLLECT CONFIRM TAB) */}
-      {activeTab === 'collect_confirm' && (
-        <div className="space-y-4">
-          
-          {/* 待确认补全 检索条件 & 批量操作栏 */}
-          <div className="bg-amber-50/90 border border-amber-200/90 rounded-2xl p-3.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs text-amber-900 shadow-2xs">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-amber-100 rounded-xl text-amber-700 shrink-0">
-                <Database className="w-5 h-5" />
-              </div>
-              <h4 className="font-bold text-amber-900 text-sm">采集数据表待确认区</h4>
+      {/* PENDING CATALOG COMPLETION WORKSPACE */}
+      <div className="grid grid-cols-12 gap-4 flex-1 items-start">
+        
+        {/* Left: Pending Table Selection List (4 cols) */}
+        <div className="col-span-12 lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] flex flex-col min-h-[500px]">
+          <div className="p-3.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Edit3 className="w-4 h-4 text-indigo-600" />
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                待补全目录列表 ({filteredPendingList.length})
+              </h3>
             </div>
-
-            {/* 检索条件 (移至待确认补全栏) */}
-            <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-              <div className="flex items-center gap-1.5 text-xs text-amber-900">
-                <Filter className="w-3.5 h-3.5 text-amber-700" />
-                <select
-                  value={selectedSysFilter}
-                  onChange={(e) => setSelectedSysFilter(e.target.value)}
-                  className="bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500 font-medium"
-                >
-                  <option value="all">所有来源系统</option>
-                  {uniqueSystems.map(sys => (
-                    <option key={sys} value={sys}>{sys}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="relative flex-1 md:w-60">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="搜索表名/推测名/单位..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white border border-amber-200 text-xs text-slate-800 focus:outline-none focus:border-indigo-500 transition-all placeholder:text-slate-400"
-                />
-              </div>
-
-              <button
-                onClick={handleBatchConfirmToCatalog}
-                disabled={selectedCollectIds.length === 0}
-                className="px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-              >
-                <CheckSquare className="w-4 h-4" />
-                <span>确认补全 {selectedCollectIds.length > 0 ? `(${selectedCollectIds.length})` : ''}</span>
-              </button>
-            </div>
+            <span className="text-[10px] font-mono text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded font-semibold">
+              待编目
+            </span>
           </div>
 
-          {/* Table Data Grid List */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
-            {/* Table Header Controls */}
-            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between text-xs font-semibold text-slate-600">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={toggleSelectAllUnconfirmed}
-                  className="flex items-center gap-1.5 hover:text-slate-900 text-slate-700"
-                >
-                  {isAllUnconfirmedSelected ? (
-                    <CheckSquare className="w-4 h-4 text-indigo-600" />
-                  ) : (
-                    <Square className="w-4 h-4 text-slate-400" />
-                  )}
-                  <span>全选 ({filteredUnconfirmed.length})</span>
-                </button>
-                <span className="text-slate-300">|</span>
-                <span>采集表物理明细与初步关联推荐</span>
-              </div>
-
-              <div className="text-[11px] text-slate-400 font-mono">
-                选中 {selectedCollectIds.length} / {filteredUnconfirmed.length} 项
-              </div>
+          {filteredPendingList.length === 0 ? (
+            <div className="p-8 text-center space-y-3">
+              <Info className="w-8 h-8 text-slate-400 mx-auto" />
+              <p className="text-xs font-bold text-slate-700">暂无符合条件的待补全资源</p>
+              <p className="text-[11px] text-slate-400">
+                您可尝试重置筛选或搜索条件。
+              </p>
             </div>
-
-            {/* List Body */}
-            {filteredUnconfirmed.length === 0 ? (
-              <div className="py-16 text-center space-y-3">
-                <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-                <p className="text-sm font-bold text-slate-800">所有采集表均已确认推送！</p>
-                <p className="text-xs text-slate-500">
-                  当前暂无新采集待确认的数据表。您可以切换到【待编目】页签开始目录补全编制。
-                </p>
-                <button
-                  onClick={() => setActiveTab('pending_catalog')}
-                  className="mt-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
-                >
-                  前往【待编目】页签
-                </button>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {filteredUnconfirmed.map((item) => {
-                  const isChecked = selectedCollectIds.includes(item.id);
-                  return (
-                    <div
-                      key={item.id}
-                      className={`p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all hover:bg-slate-50/80 ${
-                        isChecked ? 'bg-amber-50/30' : ''
-                      }`}
-                    >
-                      {/* Left Item Details */}
-                      <div className="flex items-start gap-3.5 flex-1">
-                        <button
-                          onClick={() => toggleSelectUnconfirmed(item.id)}
-                          className="mt-1 text-slate-400 hover:text-indigo-600 shrink-0"
-                        >
-                          {isChecked ? (
-                            <CheckSquare className="w-4 h-4 text-indigo-600" />
-                          ) : (
-                            <Square className="w-4 h-4" />
-                          )}
-                        </button>
-
-                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-100 text-amber-700 shrink-0">
-                          <Database className="w-5 h-5" />
+          ) : (
+            <div className="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-[580px]">
+              {filteredPendingList.map((item) => {
+                const isActive = currentEditingTable?.id === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => setActiveEditingId(item.id)}
+                    className={`p-3.5 cursor-pointer transition-all ${
+                      isActive
+                        ? 'bg-indigo-50/60 border-l-4 border-l-indigo-600 pl-3'
+                        : 'hover:bg-slate-50 border-l-4 border-l-transparent'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <h4 className="text-xs font-bold text-slate-900">
+                          {item.catalogTitle || item.suggestedName}
+                        </h4>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          {item.tableName} ({item.dbType})
                         </div>
-
-                        <div className="space-y-1 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h4 className="text-sm font-bold font-mono text-slate-900">
-                              {item.tableName}
-                            </h4>
-                            <span className="text-xs font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded border border-amber-200">
-                              推测名: {item.suggestedName}
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
-                              {item.dbType}
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 font-sans">
-                            <span className="flex items-center gap-1 text-slate-700 font-medium">
-                              <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                              {item.deptName}
-                            </span>
-                            <span>•</span>
-                            <span>系统: {item.systemName} ({item.dbName})</span>
-                            <span>•</span>
-                            <span className="font-mono text-indigo-600 font-semibold">{item.fieldCount} 个列</span>
-                            <span>•</span>
-                            <span className="font-mono text-slate-600">{item.rowCount}</span>
-                          </div>
-
-                          {/* Field Badge Preview */}
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                            {item.fields.map(f => (
-                              <span key={f.id} className="text-[10px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
-                                {f.isPk && '🔑 '}{f.name} ({f.label})
-                              </span>
-                            ))}
-                          </div>
+                        <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                          <span>{item.deptName}</span>
+                          <span>•</span>
+                          <span className="text-indigo-600 font-semibold">{item.subjectDomain || '待主题挂接'}</span>
                         </div>
                       </div>
 
-                      {/* Right Action */}
-                      <div className="flex items-center gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 justify-end">
-                        <div className="text-right hidden lg:block">
-                          <div className="text-[11px] text-slate-400">采集时间</div>
-                          <div className="text-xs font-mono text-slate-600">{item.collectTime}</div>
+                      <div className="text-right shrink-0">
+                        <span className="text-xs font-bold font-mono text-indigo-600">
+                          {item.completionRate || 50}%
+                        </span>
+                        <div className="w-14 h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
+                          <div
+                            className="h-full bg-indigo-600 rounded-full transition-all"
+                            style={{ width: `${item.completionRate || 50}%` }}
+                          />
                         </div>
-
-                        <button
-                          onClick={() => handleConfirmSingleToCatalog(item.id)}
-                          className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs active:scale-[0.98]"
-                        >
-                          <Check className="w-3.5 h-3.5 text-amber-400" />
-                          <span>确认补全</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
 
-      {/* TAB CONTENT 2: 待编目列表 (PENDING CATALOG COMPLETION WORKSPACE) */}
-      {activeTab === 'pending_catalog' && (
-        <div className="grid grid-cols-12 gap-4 flex-1 items-start">
-          
-          {/* Left: Pending Table Selection List (5 cols) */}
-          <div className="col-span-12 lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] flex flex-col min-h-[500px]">
-            <div className="p-3.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  待补全目录列表 ({pendingCatalogList.length})
-                </h3>
-              </div>
-              <span className="text-[10px] font-mono text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded font-semibold">
-                已确认待编目
-              </span>
-            </div>
-
-            {pendingCatalogList.length === 0 ? (
-              <div className="p-8 text-center space-y-3">
-                <Info className="w-8 h-8 text-slate-400 mx-auto" />
-                <p className="text-xs font-bold text-slate-700">暂无待补全的目录资源</p>
-                <p className="text-[11px] text-slate-400">
-                  请先在【1. 采集数据确认】页签中勾选采集来的物理数据表并点击“确认补全”。
-                </p>
-                <button
-                  onClick={() => setActiveTab('collect_confirm')}
-                  className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-colors"
-                >
-                  返回【1. 采集数据确认】
-                </button>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-[550px]">
-                {pendingCatalogList.map((item) => {
-                  const isActive = currentEditingTable?.id === item.id;
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => setActiveEditingId(item.id)}
-                      className={`p-3.5 cursor-pointer transition-all ${
-                        isActive
-                          ? 'bg-indigo-50/60 border-l-4 border-l-indigo-600 pl-3'
-                          : 'hover:bg-slate-50 border-l-4 border-l-transparent'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1">
-                          <h4 className="text-xs font-bold text-slate-900">
-                            {item.catalogTitle || item.suggestedName}
-                          </h4>
-                          <div className="text-[11px] font-mono text-slate-500">
-                            {item.tableName} ({item.dbType})
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                            <span>{item.deptName}</span>
-                            <span>•</span>
-                            <span className="text-indigo-600 font-semibold">{item.subjectDomain || '待主题挂接'}</span>
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <span className="text-xs font-bold font-mono text-indigo-600">
-                            {item.completionRate || 50}%
-                          </span>
-                          <div className="w-14 h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
-                            <div
-                              className="h-full bg-indigo-600 rounded-full transition-all"
-                              style={{ width: `${item.completionRate || 50}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Right: Detailed Catalog Completion Workspace Form (8 cols) */}
-          <div className="col-span-12 lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] p-5 space-y-5">
+        {/* Right: Detailed Catalog Completion Workspace Form (8 cols) */}
+        <div className="col-span-12 lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)] p-5 space-y-5">
             {currentEditingTable ? (
               <>
                 {/* Form Header */}
@@ -1886,7 +1634,6 @@ export const CatalogCompletionView: React.FC = () => {
             )}
           </div>
         </div>
-      )}
 
     </div>
   );

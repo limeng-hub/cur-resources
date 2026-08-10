@@ -5,8 +5,10 @@ export const TOP_NAV_ITEMS: TopNavItem[] = [
   { id: 'overview', label: '资源总览', iconName: 'FolderTree' },
   { id: 'system_reg', label: '系统登记', iconName: 'FilePlus' },
   { id: 'resource_collect', label: '资源采集', iconName: 'DownloadCloud' },
+  { id: 'completion_dist', label: '补全分发', iconName: 'GitFork' },
   { id: 'catalog_completion', label: '目录补全', iconName: 'Sparkles' },
   { id: 'catalog_authoring', label: '目录编制', iconName: 'BookOpen' },
+  { id: 'category_mgmt', label: '分类管理', iconName: 'Layers' },
   { id: 'system_mgmt', label: '系统管理', iconName: 'Settings' },
 ];
 

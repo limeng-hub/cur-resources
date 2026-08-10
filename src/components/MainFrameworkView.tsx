@@ -5,11 +5,14 @@ import { ResourceCollectView } from './ResourceCollectView';
 import { ResourceOverviewView } from './ResourceOverviewView';
 import { CatalogCompletionView } from './CatalogCompletionView';
 import { CatalogAuthoringView } from './CatalogAuthoringView';
+import { CompletionDistributionView } from './CompletionDistributionView';
+import { CategoryManagementView } from './CategoryManagementView';
 import { 
   PieChart,
   LayoutDashboard, 
   FilePlus, 
   DownloadCloud, 
+  GitFork,
   Sparkles, 
   BookOpen, 
   Settings,
@@ -146,6 +149,12 @@ const MODULE_META: Record<string, { title: string; subtitle: string; icon: React
     icon: <DownloadCloud className="w-5 h-5 text-indigo-600" />,
     tag: '自动采集'
   },
+  completion_dist: {
+    title: '补全分发',
+    subtitle: '核实采集数据属性并按组织机构分派进行目录补全',
+    icon: <GitFork className="w-5 h-5 text-indigo-600" />,
+    tag: '属性分派'
+  },
   catalog_completion: {
     title: '目录补全',
     subtitle: '未编目资源自动识别、属性智能补充与合规校验',
@@ -157,6 +166,12 @@ const MODULE_META: Record<string, { title: string; subtitle: string; icon: React
     subtitle: '信息资源目录标准编制、分类挂载、信息项定义与发布管理',
     icon: <BookOpen className="w-5 h-5 text-indigo-600" />,
     tag: '编目管理'
+  },
+  category_mgmt: {
+    title: '分类管理',
+    subtitle: '维护目录编制左侧分类树体系、分类节点编码与业务部门授权分配',
+    icon: <Layers className="w-5 h-5 text-indigo-600" />,
+    tag: '分类树与部门授权'
   },
   system_mgmt: {
     title: '系统管理',
@@ -179,11 +194,17 @@ export const MainFrameworkView: React.FC<MainFrameworkViewProps> = ({ activeTopN
   if (activeTopNav === 'resource_collect') {
     return <ResourceCollectView />;
   }
+  if (activeTopNav === 'completion_dist') {
+    return <CompletionDistributionView />;
+  }
   if (activeTopNav === 'catalog_completion') {
     return <CatalogCompletionView />;
   }
   if (activeTopNav === 'catalog_authoring') {
     return <CatalogAuthoringView />;
+  }
+  if (activeTopNav === 'category_mgmt') {
+    return <CategoryManagementView />;
   }
 
   const meta = MODULE_META[activeTopNav] || MODULE_META['catalog_authoring'];

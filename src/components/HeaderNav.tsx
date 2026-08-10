@@ -6,13 +6,15 @@ import {
   DownloadCloud, 
   Sparkles, 
   BookOpen, 
+  Layers,
   Settings,
   Bell,
   Search,
   User,
   ChevronDown,
   Command,
-  PieChart
+  PieChart,
+  GitFork
 } from 'lucide-react';
 import { TopNavItem } from '../types';
 import { TOP_NAV_ITEMS } from '../data/mockCatalogData';
@@ -29,8 +31,10 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   LayoutDashboard: <LayoutDashboard className="w-4 h-4" />,
   FilePlus: <FilePlus className="w-4 h-4" />,
   DownloadCloud: <DownloadCloud className="w-4 h-4" />,
+  GitFork: <GitFork className="w-4 h-4" />,
   Sparkles: <Sparkles className="w-4 h-4" />,
   BookOpen: <BookOpen className="w-4 h-4" />,
+  Layers: <Layers className="w-4 h-4" />,
   Settings: <Settings className="w-4 h-4" />,
 };
 
